@@ -1,15 +1,38 @@
-Hypothesis 1: transfer() unchecked block assumes sum of all balances < max uint256
-Test: mint to max, transfer, check if overflow occurs.
--> it never overflows if it does it would revert.
+What initial state makes the mutant's output identical to the original's?
 
-Hypothesis 2: transferFrom() unchecked block assumes sum of all balances < max uint256
-Test: mint to max, give allowance to transfer, transfer, check if overflow occurs
--> it never overflows if it does it would revert.
+this is the question i need to ask inorder to observe what is happening so let me see what is happening 
+so it is saying what makes the mutants out put identical to the original so lets see those for each failure like lets see it.
 
-Hypothesis 3: mint() unchecked block assumes the owner or admin will not max uint256
-Test: mint to max uint256 and check if it overflow or not.
--> it never overflows if it does it would revert.
+ 1. src/WETH9.sol:70
+     uint8 public decimals = 18;
+     Mutation:
+       - uint8 public decimals = 18
+       + 0
 
-Hypothesis 4: burn() unchecked block burns given token which the code assumes the owner or admin is trusted
-Test: test to burn all the tokens and check if it under flows.
--> it never underflow if it does it would revert.
+first let me answer what the mutation did and i will explain why it remained the same.
+so on the first one it is correct to nothing happens because i never tested for the deciaml. what the mutation did is like remove the deciamls line so there is no deciaml so it is like zero like it added zero but nothing more so like it is zero the decimal number the reason it passed is like i never tested the deciaml for deciaml number i never account for it i just do test other thing since no one is touching the code like there is no way it is getting changed really to think it hoenstly and it is not involved any where but like i will write a test and see what happens. so okay i wrote my test and solved it the contract explictly states that the contract should only have 18 deicmal but the mutation test changed to 0 then it pass cuz i never tested it so it passes now i have added a test for 18 decial so it wont pass anymore so ya.
+
+here is the test:
+
+```Solidity
+ function test_WETH9_18_decimal_places_holds() public {
+      // the contract is clear it should only be 18 decimal but nothing else.
+       uint256 decimal = weth.decimals();
+       uint256 amountToTransferWithDecimal = (3 * (1 * (10**decimal)));
+       uint256 amountToTransferWithOutDecimal = 3 ether;
+
+       vm.prank(alice);
+       weth.deposit{value: amountToTransferWithDecimal}();
+
+       vm.prank(bob);
+       weth.deposit{value: amountToTransferWithOutDecimal}();
+
+       uint256 balaneOfAlice = weth.balanceOf(alice);
+       console2.log("balance of alice with 1e18: ", balaneOfAlice);
+       uint256 balanceOfBob = weth.balanceOf(bob);
+       console2.log("balance of bob without 1e18: ", balanceOfBob);
+
+       assertEq(balaneOfAlice, balanceOfBob);
+    }
+
+```

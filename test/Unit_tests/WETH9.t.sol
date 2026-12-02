@@ -666,5 +666,186 @@ contract TestWETH9 is Test {
         assertEq(weth.balanceOf(alice), aliceBalanceAfterDeposit - bobTransferFrom);
         assertEq(weth.balanceOf(john), johnBalanceBefore + bobTransferFrom);
     }
+
+    function test_WETH9_18_decimal_places_holds() public {
+        // in this test i usually use ether which means 18 deicmal place but since i am testing deciaml places
+        // i am going to use my own deicmal place.
+        // the contract is clear it should only be 18 decimal but nothing else.
+        uint256 decimal = weth.decimals();
+        uint256 amountToTransferWithDecimal = (3 * (1 * (10 ** decimal)));
+        uint256 amountToTransferWithOutDecimal = 3 ether;
+
+        vm.prank(alice);
+        weth.deposit{value: amountToTransferWithDecimal}();
+
+        vm.prank(bob);
+        weth.deposit{value: amountToTransferWithOutDecimal}();
+
+        uint256 balaneOfAlice = weth.balanceOf(alice);
+        console2.log("balance of alice with 1e18: ", balaneOfAlice);
+        uint256 balanceOfBob = weth.balanceOf(bob);
+        console2.log("balance of bob without 1e18: ", balanceOfBob);
+
+        assertEq(balaneOfAlice, balanceOfBob);
+    }
+
+    function test_WETH9_deposit_works_on_repeated_actions() public {
+        uint256 aliceAmountOfDeposit = 10 ether;
+        uint256 aliceWithdrawAmount = 2 ether;
+        uint256 bobAmountOfDeposit = 3 ether;
+        uint256 aliceLastDeposit = 1 ether;
+
+        vm.prank(alice);
+        weth.deposit{value: aliceAmountOfDeposit}();
+
+        vm.prank(alice);
+        weth.withdraw(aliceWithdrawAmount);
+
+        vm.prank(bob);
+        weth.deposit{value: bobAmountOfDeposit}();
+
+        vm.prank(alice);
+        weth.deposit{value: aliceLastDeposit}();
+
+        uint256 finalBalanceOfAlice = (aliceAmountOfDeposit - aliceWithdrawAmount + aliceLastDeposit);
+        uint256 finalBalanceOfBobCalculated = bobAmountOfDeposit;
+
+        assertEq(weth.balanceOf(alice), finalBalanceOfAlice);
+        assertEq(weth.balanceOf(bob), finalBalanceOfBobCalculated);
+    }
+
+    // function test_WETH9_fixing_withdraw_reverts_overflow() public {
+    //     // alice doesn't have a dime so it would fail.
+    //     vm.prank(alice);
+    //     vm.expectRevert();
+    //     weth.withdraw(3 ether);
+    // }
+
+    // function test_WETH9_transferFrom_failing() public {
+    //     // bob doesn't have a dime so it would fail.
+    //     vm.prank(alice);
+    //     vm.expectRevert();
+    //     weth.transferFrom(bob, alice, 10 ether);
+    // }
+
+    function test_WETH9_TransferFrom_Without_Allowance_Reverts() public {
+        uint256 amountToTransfer = 1 ether;
+        address src = address(0x1000);
+        address caller = address(0xFFFFF);
+
+        vm.deal(src, 5 ether);
+
+        vm.prank(caller);
+        vm.expectRevert();
+        weth.transferFrom(src, caller, amountToTransfer);
+    }
+
+    function test_kill_3_src_lt_caller_no_allowance() public {
+        address src = address(0x1000);
+        address caller = address(0xFFFFF); // src < caller
+        vm.deal(src, 1 ether);
+        vm.prank(src);
+        weth.deposit{value: 1 ether}();
+
+        vm.prank(caller);
+        vm.expectRevert();
+        weth.transferFrom(src, caller, 1 ether);
+    }
+
+    function test_kill_6_7_add_not_bitwise() public {
+        vm.deal(bob, 1 ether);
+        vm.prank(bob);
+        weth.deposit{value: 1 ether}();
+
+        vm.deal(alice, 2 ether);
+        vm.startPrank(alice);
+        weth.deposit{value: 2 ether}();
+        weth.approve(bob, 1 ether);
+        vm.stopPrank();
+
+        vm.prank(bob);
+        weth.transferFrom(alice, bob, 1 ether);
+
+        assertEq(weth.balanceOf(bob), 2 ether);
+    }
+
+    ////
+    function test_WETH9_TransferFrom_Without_giving_full_allowance() public {
+        uint256 amountAliceToDeposite = 10 ether;
+        uint256 amountOfWETHAliceToApprove = 3 ether;
+        uint256 amountBobToTransferFrom = 2 ether;
+
+        vm.startPrank(alice);
+        weth.deposit{value: amountAliceToDeposite}();
+
+        bool ok = weth.approve(bob, amountOfWETHAliceToApprove);
+        require(ok, "approval fails");
+        vm.stopPrank();
+
+        uint256 approvalLeftBefore = weth.allowance(alice, bob);
+
+        vm.prank(bob);
+        weth.transferFrom(alice, bob, amountBobToTransferFrom);
+
+        uint256 approvalLeftAfter = weth.allowance(alice, bob);
+
+        assertEq(approvalLeftAfter, approvalLeftBefore - amountBobToTransferFrom);
+    }
+
+    // function test_WETH9_TransferFrom_OverFlows_on_allowance() public {
+    //     uint256 amountAliceToDeposite = 10 ether;
+    //     uint256 amountOfWETHAliceToApprove = 2 ether;
+    //     uint256 amountBobToTransferFrom = 3 ether;
+
+    //     vm.startPrank(alice);
+    //     weth.deposit{value: amountAliceToDeposite}();
+
+    //     bool ok = weth.approve(bob, amountOfWETHAliceToApprove);
+    //     require(ok, "approval fails");
+    //     vm.stopPrank();
+
+    //     vm.prank(bob);
+    //     vm.expectRevert();
+    //     weth.transferFrom(alice, bob, amountBobToTransferFrom);
+    // }
+
+    function test_WETH9_repeatedActions_transferFrom() public {
+        uint256 amountAliceToDeposite = 10 ether;
+        uint256 amountOfWETHAliceToApprove = 8 ether;
+        uint256 amountBobToTransferFrom = 7 ether;
+
+        uint256 amountToApproveJohn = 5 ether;
+        uint256 amountToSpendJohn = 3 ether;
+
+        vm.startPrank(alice);
+        weth.deposit{value: amountAliceToDeposite}();
+
+        bool ok = weth.approve(bob, amountOfWETHAliceToApprove);
+        require(ok, "approval fails");
+        vm.stopPrank();
+
+        uint256 approvalLeftBefore = weth.allowance(alice, bob);
+
+        vm.prank(bob);
+        weth.transferFrom(alice, bob, amountBobToTransferFrom);
+
+        uint256 approvalLeftAfter = weth.allowance(alice, bob);
+
+        vm.prank(bob);
+        bool ok1 = weth.approve(john, amountToApproveJohn);
+        require(ok1, "approval fails");
+
+        uint256 approvalForJohnBefore = weth.allowance(bob, john);
+
+        vm.prank(john);
+        weth.transferFrom(bob, john, amountToSpendJohn);
+
+        uint256 approvalForJohnAfter = weth.allowance(bob, john);
+
+        assertEq(approvalLeftAfter, approvalLeftBefore - amountBobToTransferFrom);
+        assertEq(approvalForJohnAfter, approvalForJohnBefore - amountToSpendJohn);
+        assertEq(weth.balanceOf(alice), amountAliceToDeposite - amountBobToTransferFrom);
+        assertEq(weth.balanceOf(bob), amountBobToTransferFrom - amountToSpendJohn);
+    }
 }
 
