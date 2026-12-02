@@ -714,20 +714,6 @@ contract TestWETH9 is Test {
         assertEq(weth.balanceOf(bob), finalBalanceOfBobCalculated);
     }
 
-    // function test_WETH9_fixing_withdraw_reverts_overflow() public {
-    //     // alice doesn't have a dime so it would fail.
-    //     vm.prank(alice);
-    //     vm.expectRevert();
-    //     weth.withdraw(3 ether);
-    // }
-
-    // function test_WETH9_transferFrom_failing() public {
-    //     // bob doesn't have a dime so it would fail.
-    //     vm.prank(alice);
-    //     vm.expectRevert();
-    //     weth.transferFrom(bob, alice, 10 ether);
-    // }
-
     function test_WETH9_TransferFrom_Without_Allowance_Reverts() public {
         uint256 amountToTransfer = 1 ether;
         address src = address(0x1000);
@@ -742,7 +728,7 @@ contract TestWETH9 is Test {
 
     function test_kill_3_src_lt_caller_no_allowance() public {
         address src = address(0x1000);
-        address caller = address(0xFFFFF); // src < caller
+        address caller = address(0xFFFFF);
         vm.deal(src, 1 ether);
         vm.prank(src);
         weth.deposit{value: 1 ether}();
@@ -769,7 +755,6 @@ contract TestWETH9 is Test {
         assertEq(weth.balanceOf(bob), 2 ether);
     }
 
-    ////
     function test_WETH9_TransferFrom_Without_giving_full_allowance() public {
         uint256 amountAliceToDeposite = 10 ether;
         uint256 amountOfWETHAliceToApprove = 3 ether;
@@ -791,23 +776,6 @@ contract TestWETH9 is Test {
 
         assertEq(approvalLeftAfter, approvalLeftBefore - amountBobToTransferFrom);
     }
-
-    // function test_WETH9_TransferFrom_OverFlows_on_allowance() public {
-    //     uint256 amountAliceToDeposite = 10 ether;
-    //     uint256 amountOfWETHAliceToApprove = 2 ether;
-    //     uint256 amountBobToTransferFrom = 3 ether;
-
-    //     vm.startPrank(alice);
-    //     weth.deposit{value: amountAliceToDeposite}();
-
-    //     bool ok = weth.approve(bob, amountOfWETHAliceToApprove);
-    //     require(ok, "approval fails");
-    //     vm.stopPrank();
-
-    //     vm.prank(bob);
-    //     vm.expectRevert();
-    //     weth.transferFrom(alice, bob, amountBobToTransferFrom);
-    // }
 
     function test_WETH9_repeatedActions_transferFrom() public {
         uint256 amountAliceToDeposite = 10 ether;
