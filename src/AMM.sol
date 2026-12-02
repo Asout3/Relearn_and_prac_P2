@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.34;
 
-/// @custom:info This contract have been refactored by an ai(deepseek v4.1 flash) not the core logic but only for best practices.
+/// @custom:info This contract have been refactored by an ai(deepseek v4.1 flash) not the core logic(code) but only for best practices.
 /// @custom:info You can find the original contract in this link: https://github.com/Asout3/Relearn_and_prac/blob/main/src/AMM.sol
 
 /**

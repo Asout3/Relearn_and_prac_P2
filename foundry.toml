@@ -26,4 +26,7 @@ depth = 100
 fail_on_revert = false   # keep false while diagnosing
 show_metrics = true
 
+[profile.difftest]
+ffi = true
+
 # See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options
