@@ -31,7 +31,12 @@ jobs:
       - name: Run Forge build
         run: forge build --sizes
 
-      - name: Run Forge tests
-        run: forge test -vvv
+      - name: Run Standard Tests (FFI disabled)
+        run: forge test --no-match-path "test/Diff_test/*"
+        env: 
+          MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+
+      - name: Run Differential Tests (FFI enabled via profile)
+        run: FOUNDRY_PROFILE=difftest forge test --match-path "test/Diff_test/*"
         env: 
           MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
